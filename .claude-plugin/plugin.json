@@ -1,0 +1,10 @@
+{
+  "name": "video-explainer",
+  "version": "1.0.0",
+  "description": "Turn any topic into a ~60-second studio-grade narrated explainer video with motion graphics, word-synced captions, subtle sound design, and automated visual QA.",
+  "license": "MIT",
+  "repository": "https://github.com/macioo-tech/explainer-video",
+  "skills": [
+    "./SKILL.md"
+  ]
+}

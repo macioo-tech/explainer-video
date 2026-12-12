@@ -1,0 +1,37 @@
+{
+  "title": "How HTTPS Keeps Your Data Safe",
+  "style": "midnight-tech",
+  "aspect": "16:9",
+  "beats": [
+    {
+      "id": "hook",
+      "mood": "punch",
+      "text": "Every time you tap buy online, your password travels through dozens of routers owned by complete strangers."
+    },
+    {
+      "id": "problem",
+      "mood": "tension",
+      "text": "Without HTTPS, that message flies in plain text. Anyone sharing your coffee shop Wi-Fi can intercept and read every single character."
+    },
+    {
+      "id": "asymmetric",
+      "mood": "reveal",
+      "text": "HTTPS solves this with a clever two-key lock. The website hands everyone its public padlock, while keeping the matching private key locked safely on its server."
+    },
+    {
+      "id": "handshake",
+      "mood": "flow",
+      "text": "During the TLS handshake, your browser invents a brand-new secret session key, snaps it inside that public padlock, and sends it straight to the server."
+    },
+    {
+      "id": "tunnel",
+      "mood": "reveal",
+      "text": "Now both sides share a private cipher built for speed. Billions of packets race through an encrypted tunnel that looks like pure random noise to outsiders."
+    },
+    {
+      "id": "payoff",
+      "mood": "resolve",
+      "text": "One asymmetric handshake, one lightning-fast private tunnel. That tiny lock icon turns an open public internet into a private vault."
+    }
+  ]
+}

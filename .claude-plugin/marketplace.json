@@ -1,0 +1,13 @@
+{
+  "name": "video-explainer",
+  "owner": {
+    "name": "macioo-tech"
+  },
+  "plugins": [
+    {
+      "name": "video-explainer",
+      "source": "./",
+      "description": "Turn any topic into a ~60-second narrated motion-graphics explainer video (MP4) with word-synced captions and automated QA."
+    }
+  ]
+}

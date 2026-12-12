@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install FFmpeg, espeak-ng, and Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng chromium-browser || sudo apt-get install -y -qq ffmpeg espeak-ng google-chrome-stable
+
+      - name: Run preflight doctor
+        run: bash scripts/doctor.sh
+
+      - name: Run Python audio pipeline unit tests
+        run: python3 -m unittest -v tests/test_audio.py
+
+      - name: Run Node lint and end-to-end smoke render tests
+        run: node --test tests/test_pipeline.mjs

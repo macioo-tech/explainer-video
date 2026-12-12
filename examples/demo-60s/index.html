@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" data-style="midnight-tech" data-aspect="16:9">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How HTTPS Keeps Your Data Safe — 60s Explainer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --stage-w: 1920px;
+    --stage-h: 1080px;
+    --bg-base: #090D16;
+    --bg-elevated: #111827;
+    --ink-primary: #F8FAFC;
+    --ink-muted: #94A3B8;
+    --accent-1: #38BDF8;
+    --accent-2: #A78BFA;
+    --accent-highlight: #34D399;
+    --accent-danger: #FB7185;
+    --caption-bg: rgba(9, 13, 22, 0.86);
+    --caption-border: rgba(148, 163, 184, 0.24);
+    --caption-ink: #F8FAFC;
+    --caption-active: #38BDF8;
+    --font-display: 'Inter', 'SF Pro Display', 'DejaVu Sans', system-ui, sans-serif;
+    --font-body: 'Inter', 'Helvetica Neue', 'DejaVu Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'DejaVu Sans Mono', monospace;
+    --grain-opacity: 0.035;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-body);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    flex: none;
+    width: var(--stage-w);
+    height: var(--stage-h);
+    overflow: hidden;
+    background: var(--bg-base);
+    transform-origin: center center;
+  }
+
+  .bg-layer { position: absolute; inset: -8%; pointer-events: none; }
+
+  .bg-glow {
+    background:
+      radial-gradient(ellipse 62% 56% at 22% 24%, rgba(56, 189, 248, 0.17), transparent 68%),
+      radial-gradient(ellipse 56% 56% at 78% 74%, rgba(167, 139, 250, 0.17), transparent 68%),
+      radial-gradient(circle at 50% 44%, rgba(17, 24, 39, 0.55), #090D16 80%);
+  }
+
+  .bg-dots {
+    opacity: 0.22;
+    background-image: radial-gradient(var(--ink-muted) 1.2px, transparent 1.2px);
+    background-size: 52px 52px;
+  }
+
+  #camera-rig {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 60px 185px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hero-svg {
+    width: 1560px;
+    height: 700px;
+    overflow: visible;
+  }
+
+  .mask-line { display: block; overflow: hidden; }
+  .mask-inner { display: block; will-change: transform, opacity; }
+
+  .title-main {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 76px;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    text-align: center;
+  }
+
+  .svg-label {
+    font-family: var(--font-body);
+    font-weight: 700;
+    fill: var(--ink-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .svg-sub {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    fill: var(--ink-muted);
+  }
+
+  .grain-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 82% 82% at 50% 48%, transparent 60%, rgba(0, 0, 0, 0.38) 100%);
+  }
+
+  #caption-band {
+    position: absolute;
+    left: 50%;
+    bottom: 6.5%;
+    transform: translateX(-50%);
+    max-width: 74%;
+    z-index: 40;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+  }
+
+  .caption-pill {
+    background: var(--caption-bg);
+    border: 1.5px solid var(--caption-border);
+    border-radius: 18px;
+    padding: 16px 34px;
+    font-family: var(--font-body);
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--caption-ink);
+    text-align: center;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.36);
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .caption-word {
+    display: inline-block;
+    margin: 0 0.16em;
+    color: var(--caption-ink);
+    opacity: 0.78;
+  }
+  .caption-word.spoken { opacity: 0.96; }
+  .caption-word.active { color: var(--caption-active); opacity: 1; transform: scale(1.06); }
+
+  #debug-bar {
+    display: none;
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    z-index: 9999;
+    background: rgba(10, 14, 24, 0.92);
+    color: #F8FAFC;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font: 600 13px/1.2 system-ui, sans-serif;
+    gap: 10px;
+    align-items: center;
+  }
+  #debug-bar.open { display: flex; }
+  #debug-bar button {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font: 600 13px/1 system-ui, sans-serif;
+  }
+  #debug-bar input[type="range"] { flex: 1; accent-color: #38BDF8; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div class="bg-layer bg-glow" id="bg-glow"></div>
+    <div class="bg-layer bg-dots" id="bg-dots"></div>
+
+    <div id="camera-rig">
+      <!-- BEAT 1: HOOK — Password crossing strangers' routers -->
+      <section class="scene" id="scene-hook">
+        <div class="title-main" style="margin-bottom: 18px;">
+          <span class="mask-line"><span class="mask-inner" id="hook-h1">Your password crosses</span></span>
+          <span class="mask-line"><span class="mask-inner" id="hook-h2" style="color:var(--accent-1);">dozens of strangers' servers</span></span>
+        </div>
+        <svg class="hero-svg" viewBox="0 0 1580 480" id="svg-hook">
+          <defs>
+            <filter id="glow-cyan" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="8" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <filter id="glow-coral" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="9" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <filter id="glow-emerald" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="9" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+          <!-- Secondary mesh edges -->
+          <g id="hook-mesh" stroke="rgba(148,163,184,0.22)" stroke-width="2" fill="none">
+            <path d="M 160 250 L 380 120 L 620 260 L 890 110 L 1160 270 L 1420 240" />
+            <path d="M 160 250 L 420 370 L 620 260 L 920 370 L 1160 270" />
+            <path d="M 380 120 L 640 95 L 890 110 L 1180 105 L 1420 240" />
+            <path d="M 420 370 L 760 400 L 920 370 L 1220 385 L 1420 240" />
+          </g>
+          <!-- Active hop path -->
+          <path id="hook-route" d="M 160 250 Q 270 150 380 120 T 620 260 T 890 110 T 1160 270 T 1420 240"
+                fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" filter="url(#glow-cyan)" />
+          <!-- Router constellation nodes -->
+          <g id="hook-nodes"></g>
+          <!-- Travelling password orb -->
+          <circle id="hook-orb" r="14" fill="#F8FAFC" stroke="#38BDF8" stroke-width="4" filter="url(#glow-cyan)" />
+          <!-- Endpoints -->
+          <g transform="translate(160,250)">
+            <circle r="38" fill="#111827" stroke="#38BDF8" stroke-width="3.5" />
+            <rect x="-16" y="-12" width="32" height="20" rx="4" fill="none" stroke="#F8FAFC" stroke-width="2.6" />
+            <line x1="-22" y1="13" x2="22" y2="13" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
+            <text y="66" text-anchor="middle" class="svg-label" font-size="24">YOU</text>
+          </g>
+          <g transform="translate(1420,240)">
+            <circle r="38" fill="#111827" stroke="#A78BFA" stroke-width="3.5" />
+            <rect x="-15" y="-17" width="30" height="10" rx="3" fill="none" stroke="#F8FAFC" stroke-width="2.5" />
+            <rect x="-15" y="-3" width="30" height="10" rx="3" fill="none" stroke="#F8FAFC" stroke-width="2.5" />
+            <rect x="-15" y="11" width="30" height="10" rx="3" fill="none" stroke="#A78BFA" stroke-width="2.5" />
+            <text y="66" text-anchor="middle" class="svg-label" font-size="24">STORE</text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- BEAT 2: PROBLEM — Plaintext intercepted on Wi-Fi -->
+      <section class="scene" id="scene-problem">
+        <svg class="hero-svg" viewBox="0 0 1580 760" id="svg-problem">
+          <!-- Exposed connection line -->
+          <line x1="210" y1="490" x2="1370" y2="490" stroke="rgba(251,113,133,0.28)" stroke-width="6" stroke-dasharray="14 12" />
+          <line id="prob-beam" x1="210" y1="490" x2="1370" y2="490" stroke="#FB7185" stroke-width="4" stroke-dasharray="14 12" />
+
+          <!-- Sniffer radar cone -->
+          <g id="prob-sniffer" transform="translate(790, 210)">
+            <circle id="prob-ring1" r="76" fill="none" stroke="#FB7185" stroke-width="2" opacity="0.45" />
+            <circle id="prob-ring2" r="126" fill="none" stroke="#FB7185" stroke-width="1.5" opacity="0.25" />
+            <path d="M 0 38 L -220 278 L 220 278 Z" fill="rgba(251,113,133,0.10)" />
+            <!-- Sculptural Eye -->
+            <path d="M -88 0 Q 0 -64 88 0 Q 0 64 -88 0 Z" fill="#18121B" stroke="#FB7185" stroke-width="5" filter="url(#glow-coral)" />
+            <circle r="28" fill="#FB7185" />
+            <circle r="11" fill="#090D16" />
+            <text y="-82" text-anchor="middle" class="svg-label" font-size="30" fill="#FB7185">PUBLIC WI-FI SNIFFER</text>
+          </g>
+
+          <!-- Exposed plaintext packets rising into radar -->
+          <g id="prob-pkt-1">
+            <rect x="-118" y="-32" width="236" height="64" rx="14" fill="#1E1320" stroke="#FB7185" stroke-width="3" />
+            <text y="9" text-anchor="middle" class="svg-sub" font-size="25" fill="#FFE4E6">pass: S3cr3t!</text>
+          </g>
+          <g id="prob-pkt-2">
+            <rect x="-118" y="-32" width="236" height="64" rx="14" fill="#1E1320" stroke="#FB7185" stroke-width="3" />
+            <text y="9" text-anchor="middle" class="svg-sub" font-size="25" fill="#FFE4E6">card: 4532...</text>
+          </g>
+          <g id="prob-pkt-3">
+            <rect x="-118" y="-32" width="236" height="64" rx="14" fill="#1E1320" stroke="#FB7185" stroke-width="3" />
+            <text y="9" text-anchor="middle" class="svg-sub" font-size="25" fill="#FFE4E6">HTTP // PLAIN</text>
+          </g>
+
+          <!-- Endpoints -->
+          <g transform="translate(210,490)">
+            <circle r="54" fill="#111827" stroke="#94A3B8" stroke-width="3.5" />
+            <text y="8" text-anchor="middle" class="svg-label" font-size="24">PHONE</text>
+          </g>
+          <g transform="translate(1370,490)">
+            <circle r="54" fill="#111827" stroke="#94A3B8" stroke-width="3.5" />
+            <text y="8" text-anchor="middle" class="svg-label" font-size="24">SERVER</text>
+          </g>
+
+          <!-- Unencrypted warning title -->
+          <text id="prob-title" x="790" y="650" text-anchor="middle" class="svg-label" font-size="44" fill="#FB7185">UNENCRYPTED PLAIN TEXT</text>
+        </svg>
+      </section>
+
+      <!-- BEAT 3: ASYMMETRIC — Public Padlock vs Private Key Vault -->
+      <section class="scene" id="scene-asymmetric">
+        <svg class="hero-svg" viewBox="0 0 1580 760" id="svg-asym">
+          <!-- Center divider energy line -->
+          <line id="asym-divider" x1="790" y1="110" x2="790" y2="650" stroke="rgba(148,163,184,0.25)" stroke-width="2" stroke-dasharray="8 10" />
+
+          <!-- LEFT: Public Padlock broadcasted to everyone -->
+          <g id="asym-public" transform="translate(420, 355)">
+            <circle id="asym-wave1" r="145" fill="none" stroke="#38BDF8" stroke-width="2.5" opacity="0.45" />
+            <circle id="asym-wave2" r="215" fill="none" stroke="#38BDF8" stroke-width="1.8" opacity="0.24" />
+            <!-- Open shackle -->
+            <path id="asym-shackle" d="M -52 -42 L -52 -106 A 52 52 0 0 1 52 -106 L 52 -78"
+                  fill="none" stroke="#38BDF8" stroke-width="16" stroke-linecap="round" filter="url(#glow-cyan)" />
+            <!-- Lock body -->
+            <rect id="asym-body" x="-86" y="-42" width="172" height="148" rx="28"
+                  fill="#0F1C2E" stroke="#38BDF8" stroke-width="6" filter="url(#glow-cyan)" />
+            <circle cx="0" cy="24" r="16" fill="#38BDF8" />
+            <rect x="-6" y="34" width="12" height="32" rx="6" fill="#38BDF8" />
+            <text y="168" text-anchor="middle" class="svg-label" font-size="38" fill="#38BDF8">PUBLIC PADLOCK</text>
+            <text y="210" text-anchor="middle" class="svg-sub" font-size="24">Shared with every browser</text>
+          </g>
+
+          <!-- RIGHT: Private Key protected in Hex Vault -->
+          <g id="asym-private" transform="translate(1160, 355)">
+            <!-- Hexagonal shield vault -->
+            <polygon id="asym-hex-outer" points="0,-195 169,-98 169,98 0,195 -169,98 -169,-98"
+                     fill="rgba(167,139,250,0.08)" stroke="#A78BFA" stroke-width="4" stroke-dasharray="14 8" />
+            <polygon id="asym-hex-inner" points="0,-148 128,-74 128,74 0,148 -128,74 -128,-74"
+                     fill="#16122B" stroke="#A78BFA" stroke-width="5" />
+            <!-- Sculptural Key -->
+            <g id="asym-key-shape">
+              <circle cx="-42" cy="0" r="34" fill="none" stroke="#C4B5FD" stroke-width="11" />
+              <circle cx="-42" cy="0" r="10" fill="#A78BFA" />
+              <line x1="-8" y1="0" x2="88" y2="0" stroke="#C4B5FD" stroke-width="11" stroke-linecap="round" />
+              <line x1="46" y1="0" x2="46" y2="28" stroke="#C4B5FD" stroke-width="10" stroke-linecap="round" />
+              <line x1="74" y1="0" x2="74" y2="22" stroke="#C4B5FD" stroke-width="10" stroke-linecap="round" />
+            </g>
+            <text y="242" text-anchor="middle" class="svg-label" font-size="38" fill="#A78BFA">PRIVATE KEY</text>
+            <text y="284" text-anchor="middle" class="svg-sub" font-size="24">Never leaves the server</text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- BEAT 4: HANDSHAKE — Session Key snapped into Public Padlock & sent -->
+      <section class="scene" id="scene-handshake">
+        <svg class="hero-svg" viewBox="0 0 1580 760" id="svg-hs">
+          <!-- Curved flight trajectory -->
+          <path id="hs-flight-track" d="M 330 370 Q 790 120 1250 370" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="5" stroke-dasharray="12 10" />
+          <path id="hs-flight-active" d="M 330 370 Q 790 120 1250 370" fill="none" stroke="#34D399" stroke-width="6" stroke-linecap="round" filter="url(#glow-emerald)" />
+
+          <!-- Browser stage left -->
+          <g transform="translate(260, 400)">
+            <circle r="118" fill="#0E1729" stroke="#38BDF8" stroke-width="4" />
+            <text y="165" text-anchor="middle" class="svg-label" font-size="34">BROWSER</text>
+          </g>
+
+          <!-- Server vault right -->
+          <g transform="translate(1320, 400)">
+            <polygon points="0,-130 113,-65 113,65 0,130 -113,65 -113,-65"
+                     fill="#16122B" stroke="#A78BFA" stroke-width="5" />
+            <!-- Waiting private key -->
+            <g id="hs-server-key" transform="translate(0, 0) scale(0.65)">
+              <circle cx="-36" cy="0" r="28" fill="none" stroke="#A78BFA" stroke-width="10" />
+              <line x1="-8" y1="0" x2="72" y2="0" stroke="#A78BFA" stroke-width="10" stroke-linecap="round" />
+              <line x1="42" y1="0" x2="42" y2="24" stroke="#A78BFA" stroke-width="9" stroke-linecap="round" />
+            </g>
+            <text y="172" text-anchor="middle" class="svg-label" font-size="34" fill="#A78BFA">SERVER</text>
+          </g>
+
+          <!-- Travelling Locked Capsule (Emerald session key inside Cyan padlock) -->
+          <g id="hs-capsule">
+            <circle id="hs-snap-flash" r="95" fill="none" stroke="#34D399" stroke-width="5" opacity="0" />
+            <!-- Shackle that physically closes -->
+            <path id="hs-shackle" d="M -36 -28 L -36 -74 A 36 36 0 0 1 36 -74 L 36 -28"
+                  fill="none" stroke="#38BDF8" stroke-width="12" stroke-linecap="round" />
+            <!-- Padlock body -->
+            <rect x="-60" y="-28" width="120" height="104" rx="20" fill="#0F1C2E" stroke="#38BDF8" stroke-width="5" filter="url(#glow-cyan)" />
+            <!-- Emerald Session Key inside -->
+            <g id="hs-session-key" transform="translate(0, 24) scale(0.55)">
+              <circle cx="-36" cy="0" r="26" fill="none" stroke="#34D399" stroke-width="11" filter="url(#glow-emerald)" />
+              <line x1="-10" y1="0" x2="68" y2="0" stroke="#34D399" stroke-width="11" stroke-linecap="round" />
+              <line x1="36" y1="0" x2="36" y2="24" stroke="#34D399" stroke-width="10" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <text id="hs-caption-tag" x="790" y="655" text-anchor="middle" class="svg-label" font-size="40" fill="#34D399">TLS HANDSHAKE</text>
+        </svg>
+      </section>
+
+      <!-- BEAT 5: TUNNEL — High-speed encrypted AES tunnel + blocked sniffer -->
+      <section class="scene" id="scene-tunnel">
+        <svg class="hero-svg" viewBox="0 0 1580 760" id="svg-tunnel">
+          <!-- Sniffer blocked outside the tunnel -->
+          <g id="tun-sniffer" transform="translate(790, 125) scale(0.75)">
+            <path d="M -78 0 Q 0 -54 78 0 Q 0 54 -78 0 Z" fill="#18121B" stroke="#FB7185" stroke-width="5" />
+            <circle r="22" fill="#FB7185" />
+            <circle r="9" fill="#090D16" />
+            <line x1="-70" y1="54" x2="70" y2="-54" stroke="#FB7185" stroke-width="7" stroke-linecap="round" />
+            <text id="tun-noise" x="0" y="102" text-anchor="middle" class="svg-sub" font-size="30" fill="#FB7185">?#9f$@!x0 — RANDOM NOISE</text>
+          </g>
+
+          <!-- Twin-walled encrypted tunnel -->
+          <rect id="tun-core-bg" x="190" y="295" width="1200" height="170" rx="85"
+                fill="rgba(52, 211, 153, 0.08)" stroke="rgba(52, 211, 153, 0.3)" stroke-width="3" />
+          <line id="tun-wall-top" x1="250" y1="295" x2="1330" y2="295" stroke="#34D399" stroke-width="7" stroke-linecap="round" filter="url(#glow-emerald)" />
+          <line id="tun-wall-bot" x1="250" y1="465" x2="1330" y2="465" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" filter="url(#glow-cyan)" />
+
+          <!-- Streaming encrypted hex packets inside tunnel -->
+          <g id="tun-streams"></g>
+
+          <!-- Endpoints with matching Emerald keys -->
+          <g transform="translate(190, 380)">
+            <circle r="68" fill="#0F1F24" stroke="#34D399" stroke-width="5" />
+            <text y="10" text-anchor="middle" class="svg-label" font-size="24" fill="#34D399">KEY A</text>
+          </g>
+          <g transform="translate(1390, 380)">
+            <circle r="68" fill="#0F1F24" stroke="#34D399" stroke-width="5" />
+            <text y="10" text-anchor="middle" class="svg-label" font-size="24" fill="#34D399">KEY A</text>
+          </g>
+
+          <!-- Clean typographic speed metrics (no boxed dashboard cards) -->
+          <g id="tun-metrics" transform="translate(790, 610)">
+            <text x="-270" y="0" text-anchor="middle" class="svg-label" font-size="64" fill="#34D399" id="tun-bits">256-BIT</text>
+            <text x="-270" y="42" text-anchor="middle" class="svg-sub" font-size="24">SYMMETRIC CIPHER</text>
+            <line x1="0" y1="-55" x2="0" y2="46" stroke="rgba(148,163,184,0.28)" stroke-width="2" />
+            <text x="270" y="0" text-anchor="middle" class="svg-label" font-size="64" fill="#38BDF8" id="tun-speed">&lt; 1 ms</text>
+            <text x="270" y="42" text-anchor="middle" class="svg-sub" font-size="24">OVERHEAD PER PACKET</text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- BEAT 6: PAYOFF — Unified Shield-Lock Vault -->
+      <section class="scene" id="scene-payoff" style="padding-bottom: 220px;">
+        <svg class="hero-svg" style="height: 410px;" viewBox="0 0 1580 430" id="svg-payoff">
+          <g id="payoff-emblem" transform="translate(790, 215)">
+            <circle id="pay-orbit-1" r="176" fill="none" stroke="#38BDF8" stroke-width="3" stroke-dasharray="22 14" opacity="0.65" />
+            <circle id="pay-orbit-2" r="138" fill="none" stroke="#34D399" stroke-width="3.5" stroke-dasharray="12 10" opacity="0.75" />
+            <!-- Shield -->
+            <path id="pay-shield" d="M 0 -106 L 94 -66 L 94 14 C 94 74 48 115 0 136 C -48 115 -94 74 -94 14 L -94 -66 Z"
+                  fill="#0E1D2B" stroke="#34D399" stroke-width="6" filter="url(#glow-emerald)" />
+            <!-- Inner lock -->
+            <path d="M -25 -6 L -25 -32 A 25 25 0 0 1 25 -32 L 25 -6" fill="none" stroke="#F8FAFC" stroke-width="9" stroke-linecap="round" />
+            <rect x="-40" y="-6" width="80" height="64" rx="13" fill="#34D399" />
+            <circle cx="0" cy="21" r="8" fill="#090D16" />
+            <rect x="-3.5" y="27" width="7" height="16" rx="3.5" fill="#090D16" />
+          </g>
+        </svg>
+        <div class="title-main" style="margin-top: 8px; font-size: 74px;">
+          <span class="mask-line"><span class="mask-inner" id="pay-h1">Public Internet.</span></span>
+          <span class="mask-line"><span class="mask-inner" id="pay-h2" style="color:var(--accent-highlight);">Private Vault.</span></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <div class="vignette"></div>
+
+    <div id="caption-band" aria-live="off">
+      <div class="caption-pill" id="caption-pill"></div>
+    </div>
+  </div>
+
+  <div id="debug-bar">
+    <button id="dbg-play" type="button">Play</button>
+    <input id="dbg-scrub" type="range" min="0" max="60" step="0.0333" value="0" />
+    <span id="dbg-time">0.00s / 60.00s</span>
+  </div>
+
+  <script src="audio/timeline.js"></script>
+  <script>
+  (() => {
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+    function cubicBezier(x1, y1, x2, y2) {
+      return (x) => {
+        x = clamp(x, 0, 1);
+        if (x === 0 || x === 1) return x;
+        let t = x;
+        for (let i = 0; i < 6; i++) {
+          const mt = 1 - t;
+          const cx = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t;
+          const dx = 3 * mt * mt * x1 + 6 * mt * t * (x2 - x1) + 3 * t * t * (1 - x2);
+          if (Math.abs(dx) < 1e-6) break;
+          t = clamp(t - (cx - x) / dx, 0, 1);
+        }
+        const mt = 1 - t;
+        return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t;
+      };
+    }
+
+    const SPRINGS = {
+      springSnappy: { k: 280, c: 24 },
+      springBouncy: { k: 220, c: 15 },
+      springHeavy:  { k: 140, c: 22 },
+      springSettle: { k: 180, c: 28 },
+    };
+
+    function spring(elapsed, preset = 'springSnappy') {
+      if (elapsed <= 0) return 0;
+      const { k, c } = SPRINGS[preset] || SPRINGS.springSnappy;
+      const w0 = Math.sqrt(k);
+      const zeta = c / (2 * w0);
+      if (zeta < 1) {
+        const wd = w0 * Math.sqrt(1 - zeta * zeta);
+        const env = Math.exp(-zeta * w0 * elapsed);
+        return 1 - env * (Math.cos(wd * elapsed) + (zeta * w0 / wd) * Math.sin(wd * elapsed));
+      }
+      const env = Math.exp(-w0 * elapsed);
+      return 1 - env * (1 + w0 * elapsed);
+    }
+
+    const ease = {
+      snapOut:   cubicBezier(0.16, 1, 0.3, 1),
+      expoOut:   cubicBezier(0.19, 1, 0.22, 1),
+      silkInOut: cubicBezier(0.65, 0, 0.35, 1),
+      overshoot: cubicBezier(0.34, 1.42, 0.64, 1),
+      exitCrisp: cubicBezier(0.7, 0, 0.84, 0),
+      quartOut:  cubicBezier(0.25, 1, 0.5, 1),
+    };
+
+    const progress = (t, s, e) => (e <= s ? (t >= s ? 1 : 0) : clamp((t - s) / (e - s)));
+
+    function drawStroke(el, t, s, e, curve = 'quartOut') {
+      if (!el) return;
+      if (!el.dataset.len) el.dataset.len = String(el.getTotalLength());
+      const len = parseFloat(el.dataset.len);
+      const p = (ease[curve] || ease.quartOut)(progress(t, s, e));
+      el.style.strokeDasharray = `${len}`;
+      el.style.strokeDashoffset = `${(len * (1 - p)).toFixed(2)}`;
+    }
+
+    function wordTime(tl, beatId, keyword, fallback) {
+      const b = (tl.beats || []).find((x) => x.id === beatId) || { start: 0 };
+      const needle = keyword.toLowerCase();
+      const match = (tl.words || []).find((w) => w.beat_id === beatId && w.word.toLowerCase().includes(needle));
+      return match ? Math.max(0, match.start - 0.06) : b.start + fallback;
+    }
+
+    function envelope(t, b, isFirst, isLast) {
+      const enterP = ease.snapOut(progress(t, b.start - 0.08, b.start + (isFirst ? 0.45 : 0.40)));
+      const exitP = isLast ? 0 : ease.exitCrisp(progress(t, b.end - 0.28, b.end));
+      const visible = t >= b.start - 0.12 && (isLast ? t <= b.end + 3.0 : t <= b.end + 0.05);
+      return {
+        visible,
+        opacity: visible ? clamp(enterP * (1 - exitP)) : 0,
+        scale: (0.94 + 0.06 * enterP) + 0.08 * exitP,
+        ty: (1 - enterP) * 26 - exitP * 18,
+      };
+    }
+
+    // Build router constellation nodes once
+    const routerCoords = [
+      [380, 120], [420, 370], [620, 260], [640, 95],
+      [760, 400], [890, 110], [920, 370], [1160, 270], [1180, 105], [1220, 385],
+    ];
+    const hookNodesG = document.getElementById('hook-nodes');
+    const routerEls = routerCoords.map(([x, y], idx) => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${x},${y})`);
+      g.innerHTML = `<circle class="r-ring" r="26" fill="none" stroke="#38BDF8" stroke-width="2" opacity="0" />
+                     <circle r="13" fill="#111827" stroke="#94A3B8" stroke-width="3" />`;
+      hookNodesG.appendChild(g);
+      return { g, x, y, idx };
+    });
+
+    // Build encrypted hex packet streams for Beat 5
+    const tunStreamsG = document.getElementById('tun-streams');
+    const hexCodes = ['9F4A·C2', 'E801·7B', '4D9C·A3', 'B71F·0E', '3A6C·F9', '82D4·1B'];
+    const tunPkts = hexCodes.map((code, i) => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const laneY = 338 + (i % 3) * 42;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const accent = dir > 0 ? '#34D399' : '#38BDF8';
+      g.innerHTML = `<rect x="-66" y="-16" width="132" height="32" rx="8" fill="#0B1922" stroke="${accent}" stroke-width="2.2" />
+                     <text y="6" text-anchor="middle" class="svg-sub" font-size="18" fill="${accent}">${code}</text>`;
+      tunStreamsG.appendChild(g);
+      return { g, laneY, dir, phase: i / hexCodes.length };
+    });
+
+    const TIMELINE = window.EXPLAINER_TIMELINE || {
+      duration: 58,
+      end_hold: 0.95,
+      beats: [
+        { id: 'hook', start: 0.2, end: 8.0 },
+        { id: 'problem', start: 8.2, end: 18.0 },
+        { id: 'asymmetric', start: 18.2, end: 29.0 },
+        { id: 'handshake', start: 29.2, end: 39.5 },
+        { id: 'tunnel', start: 39.7, end: 49.5 },
+        { id: 'payoff', start: 49.7, end: 57.0 },
+      ],
+      words: [],
+    };
+
+    const beatMap = Object.fromEntries(TIMELINE.beats.map((b) => [b.id, b]));
+    const stageEl = document.getElementById('stage');
+    const camRig = document.getElementById('camera-rig');
+    const bgGlow = document.getElementById('bg-glow');
+    const bgDots = document.getElementById('bg-dots');
+
+    function fitStage() {
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stageEl.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitStage);
+    fitStage();
+
+    // Caption chunker
+    function chunkWords(words, maxWords = 5, maxChars = 34) {
+      const chunks = [];
+      let cur = [], curLen = 0, prevBeat = null;
+      for (const w of words) {
+        const text = String(w.word || '').trim();
+        if (!text) continue;
+        const beatChanged = prevBeat !== null && w.beat_id !== prevBeat;
+        const overflow = cur.length >= maxWords || (cur.length > 0 && curLen + 1 + text.length > maxChars);
+        const punct = cur.length > 0 && /[.?!,;:\u2014]$/.test(cur[cur.length - 1].word);
+        if (cur.length > 0 && (beatChanged || overflow || punct)) {
+          chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
+          cur = []; curLen = 0;
+        }
+        cur.push(w);
+        curLen += (curLen ? 1 : 0) + text.length;
+        prevBeat = w.beat_id;
+      }
+      if (cur.length > 0) chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
+      return chunks;
+    }
+    const captionChunks = chunkWords(TIMELINE.words || []);
+    const captionPill = document.getElementById('caption-pill');
+
+    function renderCaptions(t) {
+      const c = captionChunks.find((x) => t >= x.start - 0.08 && t <= x.end + 0.22);
+      if (!c) { captionPill.style.opacity = '0'; return; }
+      const p = ease.snapOut(progress(t, c.start - 0.08, c.start + 0.14));
+      captionPill.style.opacity = String(p);
+      captionPill.style.transform = `translateY(${((1 - p) * 10).toFixed(2)}px)`;
+      captionPill.innerHTML = c.words.map((w) => {
+        const active = t >= w.start - 0.03 && t <= w.end + 0.04;
+        const spoken = t > w.end + 0.04;
+        const cls = active ? 'caption-word active' : (spoken ? 'caption-word spoken' : 'caption-word');
+        const safe = w.word.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<span class="${cls}">${safe}</span>`;
+      }).join('');
+    }
+
+    // Scene elements
+    const sHook = document.getElementById('scene-hook');
+    const hookH1 = document.getElementById('hook-h1');
+    const hookH2 = document.getElementById('hook-h2');
+    const hookRoute = document.getElementById('hook-route');
+    const hookOrb = document.getElementById('hook-orb');
+
+    const sProb = document.getElementById('scene-problem');
+    const probSniffer = document.getElementById('prob-sniffer');
+    const probRing1 = document.getElementById('prob-ring1');
+    const probRing2 = document.getElementById('prob-ring2');
+    const probBeam = document.getElementById('prob-beam');
+    const probPkts = [
+      document.getElementById('prob-pkt-1'),
+      document.getElementById('prob-pkt-2'),
+      document.getElementById('prob-pkt-3'),
+    ];
+    const probTitle = document.getElementById('prob-title');
+
+    const sAsym = document.getElementById('scene-asymmetric');
+    const asymPublic = document.getElementById('asym-public');
+    const asymPrivate = document.getElementById('asym-private');
+    const asymWave1 = document.getElementById('asym-wave1');
+    const asymWave2 = document.getElementById('asym-wave2');
+    const asymHexOuter = document.getElementById('asym-hex-outer');
+    const asymKey = document.getElementById('asym-key-shape');
+
+    const sHs = document.getElementById('scene-handshake');
+    const hsFlight = document.getElementById('hs-flight-active');
+    const hsCapsule = document.getElementById('hs-capsule');
+    const hsShackle = document.getElementById('hs-shackle');
+    const hsSessionKey = document.getElementById('hs-session-key');
+    const hsSnapFlash = document.getElementById('hs-snap-flash');
+    const hsServerKey = document.getElementById('hs-server-key');
+
+    const sTun = document.getElementById('scene-tunnel');
+    const tunWallTop = document.getElementById('tun-wall-top');
+    const tunWallBot = document.getElementById('tun-wall-bot');
+    const tunSniffer = document.getElementById('tun-sniffer');
+    const tunNoise = document.getElementById('tun-noise');
+    const tunBits = document.getElementById('tun-bits');
+    const tunMetrics = document.getElementById('tun-metrics');
+
+    const sPay = document.getElementById('scene-payoff');
+    const payEmblem = document.getElementById('payoff-emblem');
+    const payOrbit1 = document.getElementById('pay-orbit-1');
+    const payOrbit2 = document.getElementById('pay-orbit-2');
+    const payH1 = document.getElementById('pay-h1');
+    const payH2 = document.getElementById('pay-h2');
+
+    // Word-anchored cues
+    const tPublicWord = wordTime(TIMELINE, 'asymmetric', 'public', 2.4);
+    const tPrivateWord = wordTime(TIMELINE, 'asymmetric', 'private', 5.2);
+    const tInventsWord = wordTime(TIMELINE, 'handshake', 'invents', 1.6);
+    const tSnapsWord = wordTime(TIMELINE, 'handshake', 'snaps', 4.2);
+    const tSendsWord = wordTime(TIMELINE, 'handshake', 'sends', 6.4);
+    const tOutsidersWord = wordTime(TIMELINE, 'tunnel', 'outsiders', 5.4);
+
+    function applyScene(el, env) {
+      el.style.opacity = env.opacity.toFixed(4);
+      el.style.transform = `translate3d(0, ${env.ty.toFixed(2)}px, 0) scale(${env.scale.toFixed(4)})`;
+    }
+
+    window.__renderAt = function renderAt(t) {
+      const total = TIMELINE.duration || 58;
+      // Living subtle camera drift (prevents dead frames across full 60s)
+      const camScale = 1.0 + 0.022 * Math.sin(t * 0.34) + (t / total) * 0.024;
+      const camX = Math.sin(t * 0.41) * 11;
+      const camY = Math.cos(t * 0.29) * 6;
+      camRig.style.transform = `translate3d(${camX.toFixed(2)}px, ${camY.toFixed(2)}px, 0) scale(${camScale.toFixed(4)})`;
+      bgGlow.style.transform = `translate3d(${(-camX * 0.8).toFixed(2)}px, ${(-camY * 0.8).toFixed(2)}px, 0)`;
+      bgDots.style.transform = `translate3d(${(camX * 0.35).toFixed(2)}px, ${(camY * 0.35).toFixed(2)}px, 0)`;
+
+      // BEAT 1: HOOK
+      const bHook = beatMap.hook;
+      const eHook = envelope(t, bHook, true, false);
+      applyScene(sHook, eHook);
+      if (eHook.visible) {
+        const p1 = ease.expoOut(progress(t, bHook.start, bHook.start + 0.58));
+        const p2 = ease.expoOut(progress(t, bHook.start + 0.14, bHook.start + 0.72));
+        hookH1.style.transform = `translateY(${((1 - p1) * 108).toFixed(2)}%)`;
+        hookH2.style.transform = `translateY(${((1 - p2) * 108).toFixed(2)}%)`;
+        drawStroke(hookRoute, t, bHook.start + 0.2, bHook.start + 1.5, 'quartOut');
+
+        const routeLen = parseFloat(hookRoute.dataset.len || hookRoute.getTotalLength());
+        const u = clamp(((t - bHook.start) * 0.26) % 1.0);
+        const pt = hookRoute.getPointAtLength(u * routeLen);
+        hookOrb.setAttribute('cx', pt.x.toFixed(2));
+        hookOrb.setAttribute('cy', pt.y.toFixed(2));
+
+        routerEls.forEach((n) => {
+          const dist = Math.hypot(pt.x - n.x, pt.y - n.y);
+          const near = clamp(1 - dist / 140);
+          const s = spring(t - (bHook.start + 0.08 + n.idx * 0.06), 'springSnappy');
+          const ring = n.g.querySelector('.r-ring');
+          ring.setAttribute('r', (16 + near * 28).toFixed(1));
+          ring.setAttribute('opacity', (near * 0.85).toFixed(3));
+          n.g.setAttribute('transform', `translate(${n.x},${n.y}) scale(${(s * (1 + near * 0.22)).toFixed(3)})`);
+        });
+      }
+
+      // BEAT 2: PROBLEM
+      const bProb = beatMap.problem;
+      const eProb = envelope(t, bProb, false, false);
+      applyScene(sProb, eProb);
+      if (eProb.visible) {
+        const dt = t - bProb.start;
+        probBeam.style.strokeDashoffset = `${(-dt * 120).toFixed(1)}`;
+        const snifS = spring(dt - 0.25, 'springBouncy');
+        const snifY = 210 + Math.sin(t * 2.2) * 6;
+        probSniffer.setAttribute('transform', `translate(790, ${snifY.toFixed(1)}) scale(${snifS.toFixed(3)})`);
+        const pulse = (dt * 0.9) % 1;
+        probRing1.setAttribute('r', (65 + pulse * 90).toFixed(1));
+        probRing1.setAttribute('opacity', ((1 - pulse) * 0.6).toFixed(3));
+        probRing2.setAttribute('r', (95 + ((pulse + 0.5) % 1) * 110).toFixed(1));
+        probRing2.setAttribute('opacity', ((1 - ((pulse + 0.5) % 1)) * 0.45).toFixed(3));
+
+        probPkts.forEach((pk, idx) => {
+          const u = ((dt * 0.24 + idx * 0.33) % 1);
+          const px = 280 + u * 1020;
+          const pull = Math.exp(-Math.pow((px - 790) / 180, 2));
+          const py = 490 - pull * 135;
+          const sc = 0.88 + pull * 0.24;
+          pk.setAttribute('transform', `translate(${px.toFixed(1)}, ${py.toFixed(1)}) scale(${sc.toFixed(3)})`);
+          pk.style.opacity = String(clamp(Math.sin(u * Math.PI) * 2.5));
+        });
+
+        const tp = ease.snapOut(progress(t, bProb.start + 0.6, bProb.start + 1.2));
+        probTitle.style.opacity = tp.toFixed(3);
+      }
+
+      // BEAT 3: ASYMMETRIC
+      const bAsym = beatMap.asymmetric;
+      const eAsym = envelope(t, bAsym, false, false);
+      applyScene(sAsym, eAsym);
+      if (eAsym.visible) {
+        const dt = t - bAsym.start;
+        const pubS = spring(t - Math.min(bAsym.start + 0.2, tPublicWord), 'springSnappy');
+        const pubFloat = Math.sin(t * 1.9) * 7;
+        asymPublic.setAttribute('transform', `translate(420, ${(355 + pubFloat).toFixed(1)}) scale(${pubS.toFixed(3)})`);
+        const w1 = (dt * 0.65) % 1;
+        asymWave1.setAttribute('r', (110 + w1 * 150).toFixed(1));
+        asymWave1.setAttribute('opacity', ((1 - w1) * 0.65).toFixed(3));
+        const w2 = (dt * 0.65 + 0.5) % 1;
+        asymWave2.setAttribute('r', (110 + w2 * 150).toFixed(1));
+        asymWave2.setAttribute('opacity', ((1 - w2) * 0.45).toFixed(3));
+
+        const privS = spring(t - Math.min(bAsym.start + 1.6, tPrivateWord), 'springSnappy');
+        const privFloat = Math.cos(t * 1.7) * 7;
+        asymPrivate.setAttribute('transform', `translate(1160, ${(355 + privFloat).toFixed(1)}) scale(${privS.toFixed(3)})`);
+        asymHexOuter.setAttribute('transform', `rotate(${(dt * 12).toFixed(2)})`);
+        asymKey.setAttribute('transform', `rotate(${(Math.sin(t * 2.1) * 7).toFixed(2)})`);
+      }
+
+      // BEAT 4: HANDSHAKE
+      const bHs = beatMap.handshake;
+      const eHs = envelope(t, bHs, false, false);
+      applyScene(sHs, eHs);
+      if (eHs.visible) {
+        const keyPop = spring(t - tInventsWord, 'springBouncy');
+        const snapP = ease.overshoot(progress(t, tSnapsWord, tSnapsWord + 0.42));
+        const flyP = ease.silkInOut(progress(t, tSendsWord, bHs.end - 0.65));
+
+        drawStroke(hsFlight, t, tSendsWord, bHs.end - 0.65, 'silkInOut');
+        const fLen = parseFloat(hsFlight.dataset.len || hsFlight.getTotalLength());
+        const fPt = hsFlight.getPointAtLength(flyP * fLen);
+        const capScale = 0.85 + 0.20 * snapP * (1 - flyP * 0.25);
+        hsCapsule.setAttribute('transform', `translate(${fPt.x.toFixed(1)}, ${fPt.y.toFixed(1)}) scale(${capScale.toFixed(3)})`);
+
+        // Shackle physically drops down to lock on "snaps"
+        const shackleDrop = (1 - snapP) * -28;
+        hsShackle.setAttribute('transform', `translate(0, ${shackleDrop.toFixed(1)})`);
+        hsSessionKey.setAttribute('transform', `translate(0, 24) scale(${(0.55 * clamp(keyPop, 0, 1.2)).toFixed(3)})`);
+
+        const flashP = progress(t, tSnapsWord + 0.12, tSnapsWord + 0.65);
+        hsSnapFlash.setAttribute('r', (65 + flashP * 90).toFixed(1));
+        hsSnapFlash.setAttribute('opacity', (flashP > 0 && flashP < 1 ? (1 - flashP) * 0.9 : 0).toFixed(3));
+
+        // Server private key rotates to unlock when capsule arrives
+        const unlockRot = flyP > 0.85 ? ease.overshoot(progress(flyP, 0.85, 1)) * 90 : 0;
+        hsServerKey.setAttribute('transform', `rotate(${unlockRot.toFixed(1)}) scale(0.65)`);
+      }
+
+      // BEAT 5: TUNNEL
+      const bTun = beatMap.tunnel;
+      const eTun = envelope(t, bTun, false, false);
+      applyScene(sTun, eTun);
+      if (eTun.visible) {
+        const dt = t - bTun.start;
+        drawStroke(tunWallTop, t, bTun.start, bTun.start + 0.75, 'quartOut');
+        drawStroke(tunWallBot, t, bTun.start + 0.08, bTun.start + 0.82, 'quartOut');
+
+        tunPkts.forEach((p) => {
+          const u = ((dt * 0.42 + p.phase) % 1);
+          const x = p.dir > 0 ? (280 + u * 1020) : (1300 - u * 1020);
+          p.g.setAttribute('transform', `translate(${x.toFixed(1)}, ${p.laneY})`);
+          p.g.style.opacity = String(clamp(Math.sin(u * Math.PI) * 3.0));
+        });
+
+        const snifP = spring(t - Math.min(bTun.start + 2.2, tOutsidersWord - 0.6), 'springSnappy');
+        const shake = Math.sin(t * 22) * 3 * clamp(snifP);
+        tunSniffer.setAttribute('transform', `translate(${(790 + shake).toFixed(1)}, 125) scale(${(0.78 * snifP).toFixed(3)})`);
+        const scramblePool = ['?#9f$@!x0 — RANDOM NOISE', 'a7#2!k%9z — RANDOM NOISE', 'x0!@4m#8q — RANDOM NOISE'];
+        tunNoise.textContent = scramblePool[Math.floor(t * 6) % scramblePool.length];
+
+        const bitVal = Math.round(ease.quartOut(progress(t, bTun.start + 0.8, bTun.start + 2.1)) * 256);
+        tunBits.textContent = `${bitVal}-BIT`;
+        const mOp = ease.snapOut(progress(t, bTun.start + 0.6, bTun.start + 1.3));
+        tunMetrics.style.opacity = mOp.toFixed(3);
+      }
+
+      // BEAT 6: PAYOFF
+      const bPay = beatMap.payoff;
+      const ePay = envelope(t, bPay, false, true);
+      applyScene(sPay, ePay);
+      if (ePay.visible) {
+        const dt = t - bPay.start;
+        const embS = spring(dt - 0.06, 'springSettle');
+        const holdBreath = 1 + 0.015 * Math.sin(t * 2.1);
+        payEmblem.setAttribute('transform', `translate(790, 215) scale(${(embS * holdBreath).toFixed(4)})`);
+        payOrbit1.setAttribute('transform', `rotate(${(dt * 18).toFixed(2)})`);
+        payOrbit2.setAttribute('transform', `rotate(${(-dt * 26).toFixed(2)})`);
+
+        const p1 = ease.expoOut(progress(t, bPay.start + 0.35, bPay.start + 0.95));
+        const p2 = ease.expoOut(progress(t, bPay.start + 0.55, bPay.start + 1.15));
+        payH1.style.transform = `translateY(${((1 - p1) * 108).toFixed(2)}%)`;
+        payH2.style.transform = `translateY(${((1 - p2) * 108).toFixed(2)}%)`;
+      }
+
+      renderCaptions(t);
+    };
+
+    window.__seek = function seek(t) {
+      const clamped = Math.max(0, Number(t) || 0);
+      window.__renderAt(clamped);
+      return clamped;
+    };
+
+    window.__getMeta = function getMeta() {
+      return {
+        width: 1920,
+        height: 1080,
+        style: 'midnight-tech',
+        aspect: '16:9',
+        duration: TIMELINE.duration || 58,
+      };
+    };
+
+    window.__seek(0);
+
+    if (new URLSearchParams(window.location.search).get('debug') === '1') {
+      const bar = document.getElementById('debug-bar');
+      const playBtn = document.getElementById('dbg-play');
+      const scrub = document.getElementById('dbg-scrub');
+      const timeLabel = document.getElementById('dbg-time');
+      const dur = window.__getMeta().duration;
+      bar.classList.add('open');
+      scrub.max = String(dur);
+      let playing = false, curT = 0, lastTs = 0;
+      const syncUi = () => { scrub.value = String(curT); timeLabel.textContent = `${curT.toFixed(2)}s / ${dur.toFixed(2)}s`; };
+      scrub.addEventListener('input', () => { curT = parseFloat(scrub.value) || 0; window.__seek(curT); syncUi(); });
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        lastTs = performance.now();
+        if (playing) requestAnimationFrame(loop);
+      });
+      function loop(now) {
+        if (!playing) return;
+        curT += (now - lastTs) / 1000;
+        lastTs = now;
+        if (curT > dur) curT = 0;
+        window.__seek(curT);
+        syncUi();
+        requestAnimationFrame(loop);
+      }
+      syncUi();
+    }
+  })();
+  </script>
+</body>
+</html>

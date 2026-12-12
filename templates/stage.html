@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en" data-style="midnight-tech" data-aspect="16:9">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Video Explainer Stage</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --stage-w: 1920px;
+    --stage-h: 1080px;
+    --bg-base: #090D16;
+    --bg-elevated: #111827;
+    --ink-primary: #F8FAFC;
+    --ink-muted: #94A3B8;
+    --accent-1: #38BDF8;
+    --accent-2: #A78BFA;
+    --accent-highlight: #34D399;
+    --accent-danger: #FB7185;
+    --caption-bg: rgba(9, 13, 22, 0.84);
+    --caption-border: rgba(148, 163, 184, 0.22);
+    --caption-ink: #F8FAFC;
+    --caption-active: #38BDF8;
+    --font-display: 'Inter', 'SF Pro Display', 'DejaVu Sans', system-ui, sans-serif;
+    --font-body: 'Inter', 'Helvetica Neue', 'DejaVu Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'DejaVu Sans Mono', monospace;
+    --grain-opacity: 0.035;
+  }
+
+  html[data-aspect="9:16"] {
+    --stage-w: 1080px;
+    --stage-h: 1920px;
+  }
+
+  html[data-style="editorial-paper"] {
+    --bg-base: #F5F0E6;
+    --bg-elevated: #EBE3D3;
+    --ink-primary: #181715;
+    --ink-muted: #5C564C;
+    --accent-1: #D94826;
+    --accent-2: #1F5E7A;
+    --accent-highlight: #F2C94C;
+    --accent-danger: #B91C1C;
+    --caption-bg: rgba(24, 23, 21, 0.92);
+    --caption-border: rgba(245, 240, 230, 0.14);
+    --caption-ink: #FAF7F0;
+    --caption-active: #F2C94C;
+    --font-display: 'Georgia', 'Iowan Old Style', 'Liberation Serif', serif;
+    --grain-opacity: 0.055;
+  }
+
+  html[data-style="bold-kinetic"] {
+    --bg-base: #0D0D0F;
+    --bg-elevated: #1B1B20;
+    --ink-primary: #FFFFFF;
+    --ink-muted: #A1A1AA;
+    --accent-1: #E8FF3B;
+    --accent-2: #FF4D2D;
+    --accent-highlight: #60A5FA;
+    --accent-danger: #FF4D2D;
+    --caption-bg: rgba(13, 13, 15, 0.90);
+    --caption-border: rgba(232, 255, 59, 0.28);
+    --caption-ink: #FFFFFF;
+    --caption-active: #E8FF3B;
+    --font-display: 'Impact', 'Arial Black', 'DejaVu Sans', system-ui, sans-serif;
+    --grain-opacity: 0.04;
+  }
+
+  html[data-style="clean-studio"] {
+    --bg-base: #F8FAFC;
+    --bg-elevated: #FFFFFF;
+    --ink-primary: #0F172A;
+    --ink-muted: #64748B;
+    --accent-1: #2563EB;
+    --accent-2: #0D9488;
+    --accent-highlight: #F59E0B;
+    --accent-danger: #E11D48;
+    --caption-bg: rgba(15, 23, 42, 0.88);
+    --caption-border: rgba(255, 255, 255, 0.14);
+    --caption-ink: #FFFFFF;
+    --caption-active: #60A5FA;
+    --grain-opacity: 0.025;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-body);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    flex: none;
+    width: var(--stage-w);
+    height: var(--stage-h);
+    overflow: hidden;
+    background: var(--bg-base);
+    transform-origin: center center;
+  }
+
+  /* Ambient world background layers */
+  .bg-layer {
+    position: absolute;
+    inset: -8%;
+    pointer-events: none;
+  }
+
+  html[data-style="midnight-tech"] .bg-glow {
+    background:
+      radial-gradient(ellipse 60% 55% at 22% 24%, rgba(56, 189, 248, 0.16), transparent 68%),
+      radial-gradient(ellipse 55% 55% at 78% 76%, rgba(167, 139, 250, 0.16), transparent 68%),
+      radial-gradient(circle at 50% 45%, rgba(17, 24, 39, 0.6), #090D16 80%);
+  }
+
+  html[data-style="editorial-paper"] .bg-glow {
+    background:
+      radial-gradient(ellipse 75% 65% at 50% 40%, rgba(255, 252, 244, 0.65), transparent 72%),
+      linear-gradient(rgba(24, 23, 21, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24, 23, 21, 0.045) 1px, transparent 1px);
+    background-size: 100% 100%, 64px 64px, 64px 64px;
+  }
+
+  html[data-style="bold-kinetic"] .bg-glow {
+    background:
+      radial-gradient(circle at 80% 20%, rgba(232, 255, 59, 0.10), transparent 45%),
+      radial-gradient(circle at 18% 82%, rgba(255, 77, 45, 0.14), transparent 50%),
+      #0D0D0F;
+  }
+
+  html[data-style="clean-studio"] .bg-glow {
+    background:
+      radial-gradient(ellipse 80% 70% at 50% 20%, #FFFFFF 0%, #EEF2F7 85%);
+  }
+
+  .bg-dots {
+    opacity: 0.22;
+    background-image: radial-gradient(var(--ink-muted) 1.2px, transparent 1.2px);
+    background-size: 48px 48px;
+  }
+
+  html[data-style="editorial-paper"] .bg-dots,
+  html[data-style="clean-studio"] .bg-dots {
+    opacity: 0.12;
+  }
+
+  /* Continuous camera rig */
+  #camera-rig {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+
+  /* Scene container */
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 14%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-aspect="9:16"] .scene {
+    padding-bottom: 22%;
+  }
+
+  .mask-line {
+    display: block;
+    overflow: hidden;
+  }
+  .mask-inner {
+    display: block;
+    will-change: transform, opacity;
+  }
+
+  /* Deterministic film/paper grain + subtle vignette (cached tiled pattern for fast rendering) */
+  .grain-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 82% 82% at 50% 48%, transparent 62%, rgba(0, 0, 0, 0.34) 100%);
+  }
+
+  html[data-style="editorial-paper"] .vignette,
+  html[data-style="clean-studio"] .vignette {
+    background: radial-gradient(ellipse 85% 85% at 50% 48%, transparent 68%, rgba(24, 23, 21, 0.10) 100%);
+  }
+
+  /* Word-synced captions (safe area enforced) */
+  #caption-band {
+    position: absolute;
+    left: 50%;
+    bottom: 6.8%;
+    transform: translateX(-50%);
+    max-width: 74%;
+    z-index: 40;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+  }
+
+  html[data-aspect="9:16"] #caption-band {
+    bottom: 15.5%;
+    max-width: 86%;
+  }
+
+  .caption-pill {
+    background: var(--caption-bg);
+    border: 1.5px solid var(--caption-border);
+    border-radius: 18px;
+    padding: 16px 32px;
+    font-family: var(--font-body);
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.26;
+    letter-spacing: -0.01em;
+    color: var(--caption-ink);
+    text-align: center;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  html[data-aspect="9:16"] .caption-pill {
+    font-size: 48px;
+    padding: 18px 28px;
+  }
+
+  .caption-word {
+    display: inline-block;
+    margin: 0 0.16em;
+    color: var(--caption-ink);
+    opacity: 0.78;
+  }
+
+  .caption-word.spoken {
+    opacity: 0.96;
+  }
+
+  .caption-word.active {
+    color: var(--caption-active);
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  /* Interactive ?debug=1 scrubber (never shown in headless render) */
+  #debug-bar {
+    display: none;
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    z-index: 9999;
+    background: rgba(10, 14, 24, 0.92);
+    color: #F8FAFC;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font: 600 13px/1.2 system-ui, sans-serif;
+    gap: 10px;
+    align-items: center;
+  }
+  #debug-bar.open { display: flex; }
+  #debug-bar button {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font: 600 13px/1 system-ui, sans-serif;
+  }
+  #debug-bar input[type="range"] { flex: 1; accent-color: #38BDF8; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div class="bg-layer bg-glow" id="bg-glow"></div>
+    <div class="bg-layer bg-dots" id="bg-dots"></div>
+
+    <div id="camera-rig">
+      <!-- Replace with bespoke SVG + HTML scenes per beat -->
+      <section class="scene" id="scene-demo">
+        <div style="text-align:center; max-width: 1200px;">
+          <h1 style="font-family:var(--font-display); font-size:96px; line-height:1.05;">
+            <span class="mask-line"><span class="mask-inner" id="demo-l1">Video Explainer</span></span>
+            <span class="mask-line"><span class="mask-inner" id="demo-l2" style="color:var(--accent-1);">Stage Template</span></span>
+          </h1>
+        </div>
+      </section>
+    </div>
+
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <div class="vignette"></div>
+
+    <div id="caption-band" aria-live="off">
+      <div class="caption-pill" id="caption-pill"></div>
+    </div>
+  </div>
+
+  <div id="debug-bar">
+    <button id="dbg-play" type="button">Play</button>
+    <input id="dbg-scrub" type="range" min="0" max="60" step="0.0333" value="0" />
+    <span id="dbg-time">0.00s / 60.00s</span>
+  </div>
+
+  <!-- Optional: load generated timeline.js (sets window.EXPLAINER_TIMELINE) -->
+  <!-- <script src="audio/timeline.js"></script> -->
+  <script>
+  (() => {
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+
+    function cubicBezier(x1, y1, x2, y2) {
+      return (x) => {
+        x = clamp(x, 0, 1);
+        if (x === 0 || x === 1) return x;
+        let t = x;
+        for (let i = 0; i < 6; i++) {
+          const mt = 1 - t;
+          const cx = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t;
+          const dx = 3 * mt * mt * x1 + 6 * mt * t * (x2 - x1) + 3 * t * t * (1 - x2);
+          if (Math.abs(dx) < 1e-6) break;
+          t = clamp(t - (cx - x) / dx, 0, 1);
+        }
+        const mt = 1 - t;
+        return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t;
+      };
+    }
+
+    const SPRINGS = {
+      springSnappy: { k: 280, c: 24 },
+      springBouncy: { k: 220, c: 16 },
+      springHeavy:  { k: 140, c: 22 },
+      springSettle: { k: 180, c: 28 },
+    };
+
+    function springValue(elapsedSec, preset = 'springSnappy') {
+      if (elapsedSec <= 0) return 0;
+      const { k, c } = typeof preset === 'string' ? (SPRINGS[preset] || SPRINGS.springSnappy) : preset;
+      const w0 = Math.sqrt(k);
+      const zeta = c / (2 * w0);
+      if (zeta < 1) {
+        const wd = w0 * Math.sqrt(1 - zeta * zeta);
+        const env = Math.exp(-zeta * w0 * elapsedSec);
+        return 1 - env * (Math.cos(wd * elapsedSec) + (zeta * w0 / wd) * Math.sin(wd * elapsedSec));
+      }
+      const env = Math.exp(-w0 * elapsedSec);
+      return 1 - env * (1 + w0 * elapsedSec);
+    }
+
+    const ease = {
+      snapOut:    cubicBezier(0.16, 1, 0.3, 1),
+      expoOut:    cubicBezier(0.19, 1, 0.22, 1),
+      silkInOut:  cubicBezier(0.65, 0, 0.35, 1),
+      anticipate: cubicBezier(0.36, 0, 0.66, -0.35),
+      overshoot:  cubicBezier(0.34, 1.42, 0.64, 1),
+      exitCrisp:  cubicBezier(0.7, 0, 0.84, 0),
+      quartOut:   cubicBezier(0.25, 1, 0.5, 1),
+      sineInOut:  (p) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(p)),
+    };
+
+    const progress = (t, start, end) => (end <= start ? (t >= start ? 1 : 0) : clamp((t - start) / (end - start)));
+
+    function tween(t, start, end, from, to, curve = 'snapOut') {
+      const p = progress(t, start, end);
+      const e = SPRINGS[curve]
+        ? springValue(Math.max(0, t - start), curve)
+        : (ease[curve] ? ease[curve](p) : ease.snapOut(p));
+      return from + (to - from) * e;
+    }
+
+    function drawStroke(el, t, start, end, curve = 'quartOut') {
+      if (!el || typeof el.getTotalLength !== 'function') return;
+      if (!el.dataset.pathLen) el.dataset.pathLen = String(el.getTotalLength());
+      const len = parseFloat(el.dataset.pathLen);
+      const p = ease[curve] ? ease[curve](progress(t, start, end)) : progress(t, start, end);
+      el.style.strokeDasharray = `${len}`;
+      el.style.strokeDashoffset = `${(len * (1 - p)).toFixed(2)}`;
+    }
+
+    function travelAlongPath(dotEl, pathEl, t, startSec, periodSec = 1.8) {
+      if (!dotEl || !pathEl || typeof pathEl.getTotalLength !== 'function') return;
+      if (t < startSec) { dotEl.style.opacity = '0'; return; }
+      const len = parseFloat(pathEl.dataset.pathLen || pathEl.getTotalLength());
+      const u = ((t - startSec) % periodSec) / periodSec;
+      const pt = pathEl.getPointAtLength(u * len);
+      dotEl.setAttribute('cx', pt.x.toFixed(2));
+      dotEl.setAttribute('cy', pt.y.toFixed(2));
+      const fade = Math.sin(u * Math.PI);
+      dotEl.style.opacity = String(clamp(fade * 1.4));
+    }
+
+    function wordTime(timeline, beatId, keyword, fallbackOffset = 0.8) {
+      const beat = (timeline?.beats || []).find((b) => b.id === beatId);
+      const base = beat ? beat.start : 0;
+      const needle = String(keyword || '').toLowerCase();
+      const words = (timeline?.words || []).filter((w) => !beatId || w.beat_id === beatId);
+      const match = words.find((w) => String(w.word || '').toLowerCase().includes(needle));
+      return match ? Math.max(0, match.start - 0.06) : base + fallbackOffset;
+    }
+
+    function beatEnvelope(t, beat, isFirst = false, isLast = false) {
+      const enterDur = isFirst ? 0.55 : 0.46;
+      const exitDur = isLast ? 0.001 : 0.30;
+      const enterP = ease.snapOut(progress(t, beat.start - 0.08, beat.start - 0.08 + enterDur));
+      const exitP = isLast ? 0 : ease.exitCrisp(progress(t, beat.end - exitDur, beat.end));
+      const visible = t >= beat.start - 0.12 && (isLast ? t <= beat.end + 3.0 : t <= beat.end + 0.06);
+      const opacity = visible ? clamp(enterP * (1 - exitP)) : 0;
+      const scale = (0.94 + 0.06 * enterP) + 0.07 * exitP;
+      const translateY = (1 - enterP) * 24 - exitP * 16;
+      return { visible, opacity, scale, translateY, enterP, exitP };
+    }
+
+    function chunkWords(words, maxWords = 4, maxChars = 32) {
+      const chunks = [];
+      let cur = [];
+      let curLen = 0;
+      let prevBeat = null;
+      for (const w of words || []) {
+        const text = String(w.word || '').trim();
+        if (!text) continue;
+        const beatChanged = prevBeat !== null && w.beat_id !== prevBeat;
+        const wouldOverflow = cur.length >= maxWords || (cur.length > 0 && curLen + 1 + text.length > maxChars);
+        const endsSentence = cur.length > 0 && /[.?!,;:\u2014]$/.test(cur[cur.length - 1].word);
+        if (cur.length > 0 && (beatChanged || wouldOverflow || endsSentence)) {
+          chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
+          cur = [];
+          curLen = 0;
+        }
+        cur.push(w);
+        curLen += (curLen ? 1 : 0) + text.length;
+        prevBeat = w.beat_id;
+      }
+      if (cur.length > 0) chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
+      return chunks;
+    }
+
+    let cachedChunks = null;
+    let cachedTimelineRef = null;
+    const captionPill = document.getElementById('caption-pill');
+
+    function renderCaptions(t, timeline) {
+      if (!captionPill) return;
+      if (!timeline || !Array.isArray(timeline.words) || timeline.words.length === 0) {
+        captionPill.style.opacity = '0';
+        return;
+      }
+      if (cachedTimelineRef !== timeline) {
+        const isVertical = document.documentElement.dataset.aspect === '9:16';
+        cachedChunks = chunkWords(timeline.words, isVertical ? 3 : 5, isVertical ? 22 : 34);
+        cachedTimelineRef = timeline;
+      }
+      const chunk = cachedChunks.find((c) => t >= c.start - 0.08 && t <= c.end + 0.22);
+      if (!chunk) {
+        captionPill.style.opacity = '0';
+        return;
+      }
+      const enterP = ease.snapOut(progress(t, chunk.start - 0.08, chunk.start + 0.14));
+      captionPill.style.opacity = String(enterP);
+      captionPill.style.transform = `translateY(${((1 - enterP) * 10).toFixed(2)}px)`;
+      captionPill.innerHTML = chunk.words.map((w) => {
+        const isActive = t >= w.start - 0.03 && t <= w.end + 0.04;
+        const isSpoken = t > w.end + 0.04;
+        const cls = isActive ? 'caption-word active' : (isSpoken ? 'caption-word spoken' : 'caption-word');
+        const safe = String(w.word).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<span class="${cls}">${safe}</span>`;
+      }).join('');
+    }
+
+    window.Motion = {
+      clamp,
+      ease,
+      spring: springValue,
+      progress,
+      tween,
+      breathe: (t, amp = 6, speed = 1.6, phase = 0) => Math.sin(t * speed + phase) * amp,
+      drawStroke,
+      travelAlongPath,
+      wordTime,
+      beatEnvelope,
+      chunkWords,
+      renderCaptions,
+    };
+
+    // Fit stage cleanly inside browser window during interactive preview
+    const stageEl = document.getElementById('stage');
+    function fitStage() {
+      const w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-w')) || 1920;
+      const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-h')) || 1080;
+      const scale = Math.min(window.innerWidth / w, window.innerHeight / h);
+      stageEl.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitStage);
+    fitStage();
+
+    // Default demo timeline (replaced by timeline.js or inline EXPLAINER_TIMELINE)
+    const TIMELINE = window.EXPLAINER_TIMELINE || {
+      duration: 6.0,
+      beats: [{ id: 'demo', start: 0, end: 5.2 }],
+      words: [
+        { word: 'Video', start: 0.2, end: 0.6, beat_id: 'demo' },
+        { word: 'Explainer', start: 0.65, end: 1.2, beat_id: 'demo' },
+        { word: 'deterministic', start: 1.3, end: 2.0, beat_id: 'demo' },
+        { word: 'motion', start: 2.05, end: 2.5, beat_id: 'demo' },
+        { word: 'stage.', start: 2.55, end: 3.1, beat_id: 'demo' },
+      ],
+    };
+
+    // Scene renderer — override window.__renderAt(t) in bespoke videos
+    const camRig = document.getElementById('camera-rig');
+    const bgGlow = document.getElementById('bg-glow');
+    const demoScene = document.getElementById('scene-demo');
+    const demoL1 = document.getElementById('demo-l1');
+    const demoL2 = document.getElementById('demo-l2');
+
+    window.__renderAt = function defaultRenderAt(t) {
+      const total = TIMELINE.duration || 60;
+      const camScale = 1 + 0.02 * Math.sin(t * 0.4) + (t / total) * 0.02;
+      const camX = Math.sin(t * 0.45) * 8;
+      const camY = Math.cos(t * 0.32) * 5;
+      camRig.style.transform = `translate3d(${camX.toFixed(2)}px, ${camY.toFixed(2)}px, 0) scale(${camScale.toFixed(4)})`;
+      bgGlow.style.transform = `translate3d(${(-camX * 0.6).toFixed(2)}px, ${(-camY * 0.6).toFixed(2)}px, 0)`;
+
+      if (demoScene && demoL1 && demoL2) {
+        demoScene.style.opacity = '1';
+        const p1 = ease.expoOut(progress(t, 0.08, 0.72));
+        const p2 = ease.expoOut(progress(t, 0.22, 0.88));
+        demoL1.style.transform = `translateY(${((1 - p1) * 108).toFixed(2)}%)`;
+        demoL2.style.transform = `translateY(${((1 - p2) * 108).toFixed(2)}%)`;
+      }
+
+      renderCaptions(t, TIMELINE);
+    };
+
+    window.__seek = function seek(t) {
+      const clamped = Math.max(0, Number(t) || 0);
+      if (window.gsap && window.gsap.globalTimeline) {
+        window.gsap.globalTimeline.pause();
+        window.gsap.globalTimeline.time(clamped);
+      }
+      if (typeof window.__renderAt === 'function') {
+        window.__renderAt(clamped);
+      }
+      return clamped;
+    };
+
+    window.__getMeta = function getMeta() {
+      const w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-w')) || 1920;
+      const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-h')) || 1080;
+      return {
+        width: Math.round(w),
+        height: Math.round(h),
+        style: document.documentElement.dataset.style || 'midnight-tech',
+        aspect: document.documentElement.dataset.aspect || '16:9',
+        duration: (window.EXPLAINER_TIMELINE || TIMELINE).duration || 60,
+      };
+    };
+
+    // Render frame 0 immediately
+    window.__seek(0);
+
+    // Optional interactive preview scrubber via ?debug=1
+    if (new URLSearchParams(window.location.search).get('debug') === '1') {
+      const bar = document.getElementById('debug-bar');
+      const playBtn = document.getElementById('dbg-play');
+      const scrub = document.getElementById('dbg-scrub');
+      const timeLabel = document.getElementById('dbg-time');
+      const dur = window.__getMeta().duration;
+      bar.classList.add('open');
+      scrub.max = String(dur);
+      let playing = false;
+      let curT = 0;
+      let lastTs = 0;
+      const syncUi = () => {
+        scrub.value = String(curT);
+        timeLabel.textContent = `${curT.toFixed(2)}s / ${dur.toFixed(2)}s`;
+      };
+      scrub.addEventListener('input', () => {
+        curT = parseFloat(scrub.value) || 0;
+        window.__seek(curT);
+        syncUi();
+      });
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        lastTs = performance.now();
+        if (playing) requestAnimationFrame(loop);
+      });
+      function loop(now) {
+        if (!playing) return;
+        curT += (now - lastTs) / 1000;
+        lastTs = now;
+        if (curT > dur) curT = 0;
+        window.__seek(curT);
+        syncUi();
+        requestAnimationFrame(loop);
+      }
+      syncUi();
+    }
+  })();
+  </script>
+</body>
+</html>

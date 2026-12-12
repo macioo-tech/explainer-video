@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "gates": {
+    "G0": {
+      "pass": true,
+      "details": {
+        "width": 1280,
+        "height": 720,
+        "duration": 62.6,
+        "expectedDuration": 62.6,
+        "hasAudio": true,
+        "meanVolumeDb": -19.1,
+        "reasons": []
+      }
+    },
+    "G1": {
+      "pass": true,
+      "details": {
+        "checkedBeats": 6,
+        "failedBeats": []
+      }
+    },
+    "G2": {
+      "pass": true,
+      "details": {
+        "sampledFrames": 24,
+        "maxFlatRun": 0
+      }
+    },
+    "G3": {
+      "pass": true,
+      "details": {
+        "endHoldSec": 0.95
+      }
+    },
+    "G4": {
+      "pass": true,
+      "details": {
+        "minLuminanceStddev": 13.13
+      }
+    },
+    "G5": {
+      "pass": true,
+      "details": {
+        "issues": []
+      }
+    }
+  },
+  "contactSheet": "/home/antigravity/macioo-tech/explainer-video/examples/demo-60s/qa/contact_sheet.jpg"
+}

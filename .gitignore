@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+explainer-output/
+*.pre_master.wav
+examples/demo-60s/audio/*.wav
+.DS_Store
